@@ -467,20 +467,19 @@ function periodRecord(start, end, mode) {
 
 function periodsForAnalysis() {
   const todaySerial = dateSerial(todayISO());
-  const { start: monthStart, end: monthEnd } = monthBounds(selectedEnergyMonth);
   if (periodMode === 'week') {
-    const first = naturalWeekBounds(monthStart).start;
-    const last = naturalWeekBounds(monthEnd).start;
+    const currentWeekStart = naturalWeekBounds(todaySerial).start;
     const periods = [];
-    for (let start = first; start <= last; start += 7) {
-      const period = periodRecord(start, start + 6, 'week');
-      if (!period.future) periods.push(period);
+    for (let offset = -7; offset <= 0; offset += 1) {
+      const start = currentWeekStart + offset * 7;
+      periods.push(periodRecord(start, start + 6, 'week'));
     }
     return periods;
   }
   const periods = [];
+  const currentMonth = todayISO().slice(0, 7);
   for (let offset = -5; offset <= 0; offset += 1) {
-    const key = shiftMonth(selectedEnergyMonth, offset);
+    const key = shiftMonth(currentMonth, offset);
     const bounds = monthBounds(key);
     if (bounds.start <= todaySerial) periods.push(periodRecord(bounds.start, bounds.end, 'month'));
   }
@@ -523,7 +522,7 @@ function renderPeriodAnalysis() {
   const previous = eligible.at(-2);
   document.querySelectorAll('[data-period-mode]').forEach((button) => button.classList.toggle('active', button.dataset.periodMode === periodMode));
   document.getElementById('period-analysis-subtitle').textContent = periodMode === 'week'
-    ? `${number(selectedEnergyMonth.slice(5))}月内的完整自然周（周一至周日）`
+    ? '连续最近 8 个自然周（跨月连续）'
     : '最近 6 个自然月';
   const comparison = document.getElementById('period-comparison');
   if (!latest || !previous) {
@@ -546,7 +545,7 @@ function renderPeriodAnalysis() {
       const originalIndex = periods.length - 1 - reverseIndex;
       return energyPeriodRow(period, periods[originalIndex - 1]);
     }).join('')
-    : '<p class="inline-empty">这个月份还没有周期记录。</p>';
+    : '<p class="inline-empty">最近还没有周期记录。</p>';
 }
 
 function energyHistoryRow(day) {
